@@ -501,6 +501,20 @@ def samoprovera():
     serp = [[42.6 + 0.001 * math.sin(i / 5), 18.9 + 0.0001 * i] for i in range(200)]
     uproscena = _proredi(serp)
     provere.append(("uproscena linija drzi serpentinu do 8 m, sa manje tacaka", max(do_linije_m(p, uproscena) for p in serp) <= LINIJA_TOL_M + 0.5 and len(uproscena) < len(serp) / 2))
+    # 2.12.: polja moraju da prodju kroz sakupljac (norm u collect_road_status.py) - jutarnja proba je isla mimo njega i linije su odbacene
+    try:
+        import importlib.util, os
+        put = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "collect_road_status.py")
+        spec = importlib.util.spec_from_file_location("crs_proba", put)
+        crs = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(crs)
+        L = [[19.13, 42.05], [19.131, 42.0505], [19.132, 42.051]]
+        z = crs.norm([{"type": "zatvaranje", "title": "t", "detail": "d", "region": "R-29", "tacka": [42.05, 19.13], "tacnost_km": 3.0,
+                       "mesto": "Bar - Krute", "naziv": "most Ujtin potok", "linija": [L, L], "linija_vrsta": "ref"}])[0][0]
+        provere.append(("sakupljac propusta tacka/linija/mesto/naziv bez proredjivanja linije", z.get("tacka") == [42.05, 19.13] and z.get("tacnost_km") == 3.0
+                        and z.get("linija") == [L, L] and z.get("linija_vrsta") == "ref" and z.get("mesto") == "Bar - Krute" and z.get("naziv") == "most Ujtin potok" and "lat" not in z))
+    except Exception as e:
+        provere.append(("sakupljac se ucitava (" + str(e)[:60] + ")", False))
     for ime, ok in provere:
         if not ok:
             pal += 1

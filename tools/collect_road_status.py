@@ -161,6 +161,37 @@ def norm(items):
                     zap["tacnost_km"] = float(it["tacnost_km"])
         except (TypeError, ValueError):
             pass
+        # 2.12.2026 (robot CG): priblizna tacka mesta u svom polju (stara aplikacija je ne cita) i LINIJA puta sa mape. Linija se ne
+        # proredjuje ovde: robot ju je vec uprostio do 8 m odstupanja, a aplikacija vezuje rutu za nju do 40 m - proredjivanje bi
+        # serpentinu pretvorilo u tetive daleko od puta. Granica velicine: 2.000 tacaka po zapisu.
+        try:
+            tk = it.get("tacka")
+            if isinstance(tk, (list, tuple)) and len(tk) == 2:
+                zap["tacka"] = [round(float(tk[0]), 5), round(float(tk[1]), 5)]
+                if it.get("tacnost_km") is not None and "tacnost_km" not in zap:
+                    zap["tacnost_km"] = float(it["tacnost_km"])
+        except (TypeError, ValueError):
+            pass
+        for k in ("mesto", "naziv"):
+            if isinstance(it.get(k), str) and it.get(k).strip():
+                zap[k] = latinica_u_recima(it[k])[:80]
+        lin = it.get("linija")
+        if isinstance(lin, list) and lin:
+            linije, ukupno = [], 0
+            for L in (lin if isinstance(lin[0], list) and lin[0] and isinstance(lin[0][0], list) else [lin]):
+                t = []
+                for p in L:
+                    try:
+                        t.append([round(float(p[0]), 5), round(float(p[1]), 5)])
+                    except (TypeError, ValueError, IndexError):
+                        pass
+                if len(t) >= 2 and ukupno + len(t) <= 2000:
+                    linije.append(t)
+                    ukupno += len(t)
+            if linije:
+                zap["linija"] = linije
+                if isinstance(it.get("linija_vrsta"), str):
+                    zap["linija_vrsta"] = it["linija_vrsta"][:12]
         ln = it.get("coords")
         if isinstance(ln, list) and len(ln) >= 2:
             # deonica: [[lon,lat],...] - isti oblik kao deonice[].coords u stanje_puta.json.
