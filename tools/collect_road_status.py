@@ -198,7 +198,7 @@ def main():
         last_err = None
         for pokusaj in (1, 2, 3):   # izvori drzava umeju da budu spori iz tudje mreze
             try:
-                sirovo, nepotpuno = run_adapter(os.path.join(ADAPTERS, fname), {"MESTA_KES": mesta_kes} if code == "RS" else None)
+                sirovo, nepotpuno = run_adapter(os.path.join(ADAPTERS, fname), {"MESTA_KES": mesta_kes} if code in ("RS", "ME") else None)   # 2.12.: i ME (lokacija iz teksta AMSCG, kljucevi "ME|ime")
                 entry["items"], odseceno = norm(sirovo)
                 if odseceno:
                     entry["odseceno"] = odseceno   # nalaz 56: merljivo u fajlu, nevidljivo vozacu
