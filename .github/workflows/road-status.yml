@@ -14,7 +14,9 @@ permissions:
   id-token: write   # kratak OIDC token za upload u R2 (umesto komita)
 concurrency:
   group: road-status
-  cancel-in-progress: true
+  # 3.12.2026: okidac na 15 min (routemeright-dev robot-okidac/) + ovaj raspored - nov krug CEKA zavrsetak tekuceg, ne otkazuje ga
+  # (otkazan krug usred slanja u R2 bi ostavio jedan fajl nov, drugi star)
+  cancel-in-progress: false
 jobs:
   collect:
     runs-on: ubuntu-latest
