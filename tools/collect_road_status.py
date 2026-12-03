@@ -32,7 +32,7 @@ def run_adapter(path, dodatno=None):
     adapter NIJE uspeo da povuce, iako poziv nije bacio izuzetak - do sada je takav delimican
     pad zavrsavao kao `ok: true` i cela kategorija (npr. granicni prelazi) je nestajala bez
     traga. Adapter ga ostavlja u svom namespace-u pod imenom NEPOTPUNO."""
-    ns = {"__name__": "adapter"}   # __main__ guard se ne pali
+    ns = {"__name__": "adapter", "__file__": path}   # __main__ guard se ne pali; 3.12.: __file__ da ba.py nadje me.py pored sebe
     if dodatno:
         ns.update(dodatno)   # 5.10.: npr. MESTA_KES za rs.py (kes geokodiranih imena mesta, cuva se u fajlu)
     with open(path, encoding="utf-8") as f:
@@ -175,6 +175,11 @@ def norm(items):
         for k in ("mesto", "naziv"):
             if isinstance(it.get(k), str) and it.get(k).strip():
                 zap[k] = latinica_u_recima(it[k])[:80]
+        # 3.12.2026 (meteo, stari kvar 11): stalna oznaka oblasti Meteoalarma (EMMA_ID) i ime oblasti na jeziku zemlje iz CAP-a
+        if isinstance(it.get("oblast_id"), str) and re.fullmatch(r"[A-Z]{2}[A-Z0-9]{1,8}", it["oblast_id"]):
+            zap["oblast_id"] = it["oblast_id"]
+        if isinstance(it.get("oblast_lok"), str) and it["oblast_lok"].strip():
+            zap["oblast_lok"] = latinica_u_recima(it["oblast_lok"].strip())[:80]
         lin = it.get("linija")
         if isinstance(lin, list) and lin:
             linije, ukupno = [], 0
@@ -229,7 +234,7 @@ def main():
         last_err = None
         for pokusaj in (1, 2, 3):   # izvori drzava umeju da budu spori iz tudje mreze
             try:
-                sirovo, nepotpuno = run_adapter(os.path.join(ADAPTERS, fname), {"MESTA_KES": mesta_kes} if code in ("RS", "ME") else None)   # 2.12.: i ME (lokacija iz teksta AMSCG, kljucevi "ME|ime")
+                sirovo, nepotpuno = run_adapter(os.path.join(ADAPTERS, fname), {"MESTA_KES": mesta_kes} if code in ("RS", "ME", "BA") else None)   # 2.12.: i ME (lokacija iz teksta AMSCG, kljucevi "ME|ime"); 3.12.: i BA (BIHAMK, kljucevi "BA|...")
                 entry["items"], odseceno = norm(sirovo)
                 if odseceno:
                     entry["odseceno"] = odseceno   # nalaz 56: merljivo u fajlu, nevidljivo vozacu

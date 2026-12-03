@@ -1,4 +1,4 @@
-import json, math, re, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
+import json, math, os, re, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
 
 # 11.11.2026: AMSCG je presao sa WordPress-a na nov sajt (Next.js na Vercel-u); stari
 # wp-json/wp/v2/pages/24 od 14.10. vraca 403. Izvestaj Informativnog centra je sada u samoj
@@ -103,21 +103,26 @@ def _geo(ime, kes):
     return []
 
 
-def _http_json(url, telo=None):
-    """GET/POST JSON. Na Mac-u sistemski Python 3.9 (LibreSSL) ne prodje TLS do valhalla1, pa ide isti zahtev kroz curl."""
+def _http_json(url, telo=None, rok=30):
+    """GET/POST JSON. Na Mac-u sistemski Python 3.9 (LibreSSL) ne prodje TLS do valhalla1, pa ide isti zahtev kroz curl.
+    3.12.2026: RMR_PROKSI=http://127.0.0.1:8990/f (isti dogovor kao tools/tura-kapije.mjs) salje zahtev kroz lokalni posrednik sa kesom
+    i redom po hostu - za merenje na Mac-u dok vise alata radi istovremeno. Bez promenljive (robot na GitHub-u): direktno, kao do sada."""
+    px = os.environ.get("RMR_PROKSI")
+    if px:
+        url = px + "?u=" + urllib.parse.quote(url, safe="") + "&m=" + ("POST&ct=application%2Fjson" if telo is not None else "GET")
     hdr = {"User-Agent": UA_GEO}
     data = None
     if telo is not None:
         data, hdr["Content-Type"] = json.dumps(telo).encode(), "application/json"
     try:
-        return json.load(urllib.request.urlopen(urllib.request.Request(url, data=data, headers=hdr), timeout=30))
+        return json.load(urllib.request.urlopen(urllib.request.Request(url, data=data, headers=hdr), timeout=rok))
     except urllib.error.HTTPError:
         raise
     except Exception:
-        arg = ["curl", "-s", "-f", "-m", "30", "-A", UA_GEO]
+        arg = ["curl", "-s", "-f", "-m", str(rok), "-A", UA_GEO]
         if telo is not None:
             arg += ["-H", "Content-Type: application/json", "--data-binary", json.dumps(telo)]
-        out = subprocess.run(arg + [url], capture_output=True, text=True, timeout=45)
+        out = subprocess.run(arg + [url], capture_output=True, text=True, timeout=rok + 15)
         if out.returncode:
             raise RuntimeError("curl %d %s" % (out.returncode, url))
         return json.loads(out.stdout)
