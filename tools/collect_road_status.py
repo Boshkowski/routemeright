@@ -282,6 +282,19 @@ def main():
                 print(f"[FAIL] meteo {cc}: {e}")
     except Exception as e:
         print(f"[FAIL] meteoalarm modul: {e}")
+    # 16.12.2026: zatvoreni prevoji uzivo (Bison Fute za 7 prevoja u Savoji, Provincija Bocen za 6) - poseban kljuc, aplikacija 0.9.259+;
+    # pad izvora zadrzava njegove prevoje iz prethodnog kruga sa starim vremenom (tools/road_adapters/prevoji.py)
+    try:
+        ns = {"__name__": "adapter", "__file__": os.path.join(ADAPTERS, "prevoji.py")}
+        with open(os.path.join(ADAPTERS, "prevoji.py"), encoding="utf-8") as f:
+            exec(compile(f.read(), "prevoji.py", "exec"), ns)
+        result["prevoji"], plog = ns["fetch_prevoji"](prev.get("prevoji"))
+        for l in plog:
+            print(l)
+    except Exception as e:
+        print(f"[FAIL] prevoji modul: {e}")
+        if isinstance(prev.get("prevoji"), dict):
+            result["prevoji"] = prev["prevoji"]
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     json.dump(result, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     ok_c = sum(1 for c in result["countries"].values() if c["ok"])
